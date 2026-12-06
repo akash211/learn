@@ -60,6 +60,43 @@ intro:
       note: Numerical work where Python-level loops are the bottleneck.
 related: [pyspark, pandas, sql, fastapi, airflow]
 chapters:
+  # ── Study plan, Week 1 (daily lessons, ~1 hour each) ──
+  - id: w1-d1-names-objects
+    title: "Week 1 · Day 1 — Names, Objects and Mutability"
+    file: chapters/week-1/d1-names-objects-mutability.md
+    minutes: 60
+    level: core
+  - id: w1-d2-numbers-strings
+    title: "Week 1 · Day 2 — Numbers, Operators and Strings"
+    file: chapters/week-1/d2-numbers-operators-strings.md
+    minutes: 60
+    level: core
+  - id: w1-d3-collections
+    title: "Week 1 · Day 3 — Collections and Comprehensions"
+    file: chapters/week-1/d3-collections-comprehensions.md
+    minutes: 60
+    level: core
+  - id: w1-d4-functional-tools
+    title: "Week 1 · Day 4 — lambda, Sorting with key, Functional Tools"
+    file: chapters/week-1/d4-lambda-sorting-functional-tools.md
+    minutes: 60
+    level: core
+  - id: w1-d5-functions-scope
+    title: "Week 1 · Day 5 — Functions: Scope, Arguments, Closures"
+    file: chapters/week-1/d5-functions-scope-closures.md
+    minutes: 60
+    level: core
+  - id: w1-d6-exceptions-context
+    title: "Week 1 · Day 6 — Exceptions, Context Managers, __main__"
+    file: chapters/week-1/d6-exceptions-context-managers.md
+    minutes: 60
+    level: core
+  - id: w1-d7-iterators-generators
+    title: "Week 1 · Day 7 — Iterators, Generators and Revision"
+    file: chapters/week-1/d7-iterators-generators.md
+    minutes: 60
+    level: core
+  # ── Reference chapters (senior-level depth) ──
   - id: data-structures
     title: Data Structures and Complexity
     file: chapters/01-data-structures.md
@@ -110,6 +147,40 @@ chapters:
     file: chapters/10-packaging-performance.md
     minutes: 12
     level: core
+tests:
+  - tests/week-1.yaml
+course:
+  weeks:
+    - id: week-1
+      number: 1
+      title: Foundations refresh
+      summary: >-
+        The data model, operators and strings, collections and comprehensions, sorting and the
+        functional toolkit, scope and closures, exceptions and context managers, iterators and
+        generators. One lesson a day, about an hour each, then three tests.
+      pass_percent: 80
+      days:
+        - w1-d1-names-objects
+        - w1-d2-numbers-strings
+        - w1-d3-collections
+        - w1-d4-functional-tools
+        - w1-d5-functions-scope
+        - w1-d6-exceptions-context
+        - w1-d7-iterators-generators
+      tests: [py-w1-t1, py-w1-t2, py-w1-t3]
+    - id: week-2
+      number: 2
+      title: Intermediate Python
+      summary: Unlocks when all three Week 1 tests are passed at 80% or more.
+      unlock_after: week-1
+      topics:
+        - Classes, instances and inheritance
+        - Dunder methods and the data model
+        - Decorators (with arguments, functools.wraps)
+        - Modules, packages and imports
+        - Type hints and dataclasses
+        - itertools and collections
+        - File I/O, JSON and CSV
 questions:
   basic: questions/basic.yaml
   recent: questions/recent.yaml

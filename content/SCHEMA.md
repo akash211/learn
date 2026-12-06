@@ -125,6 +125,78 @@ commands:                       # 5–10 commands/snippets worth memorising
     code: pytest -q
 ```
 
+## Study plan and tests (optional, `tech.yaml`)
+
+A technology can add a week-by-week plan whose days are ordinary chapters, plus auto-graded tests.
+Python uses this for its interview-prep weeks.
+
+```yaml
+tests:
+  - tests/week-1.yaml           # one or more test files
+course:
+  weeks:
+    - id: week-1
+      number: 1
+      title: Foundations refresh
+      summary: One line shown on the plan.
+      pass_percent: 80          # every test of the week must reach this
+      days: [w1-d1-names-objects, w1-d2-numbers-strings]   # chapter ids, in order
+      tests: [py-w1-t1, py-w1-t2]
+    - id: week-2
+      number: 2
+      title: Intermediate Python
+      unlock_after: week-1      # locked until all week-1 tests are passed
+      topics: [Decorators, Dataclasses]   # preview while it has no days yet
+```
+
+Test files (`tests/*.yaml`) are tap-to-answer so they work on a phone:
+
+```yaml
+- id: py-w1-t1                  # unique across the library
+  week: week-1
+  title: "Test 1 — Data model"
+  covers: [Day 1, Day 2]
+  minutes: 20
+  pass_percent: 80
+  questions:
+    - id: q01
+      type: single              # single | multi | order
+      day: 1
+      topic: aliasing           # shows up in the attempt log, so weak areas are visible
+      check: output             # optional: the correct option must equal the code's stdout
+      prompt: What does this print?
+      code: |
+        a = [1]; b = a; b += [2]; print(a)
+      options: ["[1, 2]", "[1]"]
+      answer: 0                 # option index; a list of indexes for `multi`
+      explain: Markdown shown after grading.
+    - id: q02
+      type: order               # arrange `lines` in this order; `distractors` must be left out
+      prompt: Tap the lines in order …
+      lines: ["for x in range(3):", "    print(x)"]
+      distractors: ["    return x"]
+      explain: …
+```
+
+Grading happens on the server. Each attempt is stored in the `test_attempts` table and appended
+to `data/test-results.jsonl`; `GET /api/tests/attempts` and `GET /api/tests/report?tech=python`
+read them back. `backend/tests/test_assessments.py` runs every `check: output` question through
+real Python, so a wrong answer key fails the test suite.
+
+### Python study-page fences
+
+On Python chapters, fenced blocks are interactive:
+
+| Fence | Renders as |
+|---|---|
+| ` ```python ` | Run / Edit / Copy / Reset / Wrap, output shown inline (server sandbox) |
+| ` ```output ` | Tap-to-reveal expected output — put it right after the code it belongs to |
+| ` ````answer ` (four backticks) | Tap-to-reveal answer rendered as Markdown; may contain ` ```python ` |
+| ` ```text ` | Plain block with Copy |
+
+Keep each ` ```python ` block self-contained (imports included) and its lines short — it is run
+on its own and read on a phone.
+
 ## Validation
 
 `python -m backend.app.content` validates every technology folder: required keys, unique

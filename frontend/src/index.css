@@ -205,6 +205,241 @@ body {
   opacity: 0;
   transition: opacity 0.15s ease;
 }
+/* touch screens have no hover: keep the copy button visible */
+@media (hover: none) {
+  .copy-btn {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------ runnable code (Python study pages) */
+.runner {
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f1319;
+}
+.runner-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.45rem 0.4rem 0.75rem;
+  border-bottom: 1px solid #222a36;
+  background: #131923;
+}
+.runner-lang {
+  font: 11px var(--font-mono);
+  color: #93a0b1;
+}
+.runner-btn {
+  min-height: 34px;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #2a3140;
+  background: #171d27;
+  color: #d7dbe3;
+  font-size: 12.5px;
+  font-weight: 500;
+  touch-action: manipulation;
+}
+.runner-btn:hover {
+  background: #1e2532;
+}
+.runner-btn:disabled {
+  opacity: 0.6;
+}
+.runner-run {
+  background: var(--c-accent);
+  border-color: transparent;
+  color: #0b0e13;
+  font-weight: 600;
+}
+.runner-run:hover {
+  background: var(--c-accent);
+  opacity: 0.9;
+}
+.md .runner pre,
+.runner pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.md .runner-pre,
+.runner-pre {
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+.md .runner-pre code,
+.runner-pre code {
+  font-family: var(--font-mono);
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #e6e8ee;
+  white-space: pre;
+}
+.md .runner-wrap code,
+.runner-wrap code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.runner-editor {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  border: 0;
+  outline: none;
+  background: #0b0f15;
+  color: #e6e8ee;
+  font: 16px/1.55 var(--font-mono); /* 16px stops iOS zooming into the field */
+  padding: 0.75rem 1rem;
+  white-space: pre;
+  overflow-x: auto;
+  tab-size: 4;
+}
+@media (min-width: 768px) {
+  .runner-editor {
+    font-size: 14px;
+  }
+}
+.runner-keys {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.45rem 0.5rem;
+  border-top: 1px solid #222a36;
+  background: #131923;
+}
+.runner-key {
+  flex: none;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #2a3140;
+  background: #1a212c;
+  color: #e6e8ee;
+  font: 13px var(--font-mono);
+  touch-action: manipulation;
+}
+.runner-sym {
+  font-size: 16px;
+}
+.runner-out {
+  border-top: 1px solid #222a36;
+  padding: 0.55rem 1rem 0.8rem;
+  background: #0b0f15;
+}
+.md .runner-out pre,
+.runner-out pre {
+  padding: 0;
+  margin-top: 0.35rem;
+  max-height: 22rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 0.84rem/1.55 var(--font-mono);
+}
+.runner-stdout {
+  color: #e6e8ee;
+}
+.runner-stderr {
+  color: #ff8f8f;
+}
+
+/* tap-to-reveal: expected output and answers */
+.reveal {
+  border: 1px dashed var(--c-line);
+  border-radius: 10px;
+  background: var(--c-surface);
+}
+.reveal-open {
+  border-style: solid;
+}
+.reveal-btn {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.85rem;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--c-muted);
+  touch-action: manipulation;
+}
+.reveal-btn:hover {
+  color: var(--c-ink);
+}
+.reveal-body {
+  padding: 0 0.85rem 0.85rem;
+}
+.md .reveal-mono pre {
+  margin: 0;
+  background: #0f1319;
+  color: #e6e8ee;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 0.84rem/1.55 var(--font-mono);
+  padding: 0.65rem 0.85rem;
+}
+.reveal-body > .md {
+  font-size: 0.97rem;
+}
+
+/* tests: options and arrangeable code lines */
+.choice {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  background: var(--c-surface);
+  text-align: left;
+  touch-action: manipulation;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.choice:hover {
+  border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line));
+}
+.choice-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+.choice-mono {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.piece {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: var(--c-surface);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  white-space: pre;
+  overflow-x: auto;
+  touch-action: manipulation;
+}
+.piece-placed {
+  border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-line));
+  background: var(--c-accent-soft);
+}
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
 
 @keyframes fadeup {
   from {

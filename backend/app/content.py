@@ -13,6 +13,7 @@ from typing import Any
 
 import yaml
 
+from .assessments import CourseWeek, TestDef, load_tests, parse_course
 from .config import settings
 
 
@@ -77,9 +78,15 @@ class Tech:
     scenarios: list[Scenario]
     quickrev: QuickRev
     path: Path
+    course: list[CourseWeek] = field(default_factory=list)
+    tests: dict[str, TestDef] = field(default_factory=dict)
+    load_errors: list[str] = field(default_factory=list)
 
     def chapter(self, chapter_id: str) -> Chapter | None:
         return next((c for c in self.chapters if c.id == chapter_id), None)
+
+    def week_of(self, chapter_id: str) -> CourseWeek | None:
+        return next((w for w in self.course if chapter_id in w.days), None)
 
 
 class ContentStore:
@@ -88,12 +95,14 @@ class ContentStore:
         self.techs: dict[str, Tech] = {}
         self.errors: list[str] = []
         self.planned: dict[str, int] = {}
+        self.tests: dict[str, TestDef] = {}
 
     # ---------------------------------------------------------------- loading
     def load(self) -> None:
         self.categories = self._load_categories()
         self.techs = {}
         self.errors = []
+        self.tests = {}
         root = settings.content_dir / "tech"
         if not root.exists():
             self.errors.append(f"content directory missing: {root}")
@@ -104,6 +113,14 @@ class ContentStore:
                 self.techs[tech.slug] = tech
             except Exception as exc:  # keep the rest of the library usable
                 self.errors.append(f"{folder.name}: {exc}")
+                continue
+            # study plan / tests problems are reported without hiding the technology
+            self.errors.extend(f"{folder.name}: {err}" for err in tech.load_errors)
+            for test_id, test in tech.tests.items():
+                if test_id in self.tests:
+                    self.errors.append(f"{folder.name}: test id {test_id} already used by {self.tests[test_id].tech}")
+                    continue
+                self.tests[test_id] = test
 
         # Relations pointing at unauthored technologies are dropped from the graph, but the
         # slugs are kept so the authoring backlog is visible instead of silently lost.
@@ -179,6 +196,23 @@ class ContentStore:
                 commands=raw.get("commands", []),
             )
 
+        load_errors: list[str] = []
+        test_files = meta.get("tests", [])
+        if isinstance(test_files, str):
+            test_files = [test_files]
+        tests, test_errors = load_tests([folder / f for f in test_files], slug)
+        load_errors.extend(test_errors)
+        course, course_errors = parse_course(meta.get("course"), {c.id for c in chapters})
+        load_errors.extend(course_errors)
+        for week in course:
+            unknown = [t for t in week.tests if t not in tests]
+            if unknown:
+                load_errors.append(f"course {week.id}: unknown test ids {unknown}")
+                week.tests = [t for t in week.tests if t in tests]
+            for t in week.tests:
+                if not tests[t].week:
+                    tests[t].week = week.id
+
         return Tech(
             slug=slug,
             title=meta["title"],
@@ -193,6 +227,9 @@ class ContentStore:
             scenarios=scenarios,
             quickrev=qr,
             path=folder,
+            course=course,
+            tests=tests,
+            load_errors=load_errors,
         )
 
     def _load_questions(self, path: Path) -> list[Question]:
@@ -298,6 +335,7 @@ if __name__ == "__main__":  # validation entry point: python -m backend.app.cont
             f"{tech.slug:22} chapters={len(tech.chapters):2} basic={len(tech.basic):3} "
             f"recent={len(tech.recent):3} scenarios={len(tech.scenarios):2} "
             f"quickrev={len(tech.quickrev.concepts):2}"
+            + (f" weeks={len(tech.course)} tests={len(tech.tests)}" if tech.course or tech.tests else "")
         )
     if store.errors:
         print("\nERRORS:")

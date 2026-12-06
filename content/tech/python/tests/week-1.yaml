@@ -1,0 +1,955 @@
+# Week 1 tests. Graded on the server; every attempt is logged to data/test-results.jsonl.
+# Types: single (one correct option), multi (choose all; all-or-nothing), order (arrange
+# `lines` into the listed order; `distractors` must be left out).
+# `check: output` marks predict-the-output questions whose correct option must equal the code's
+# stdout exactly — tools/verify-tests.py runs them.
+
+- id: py-w1-t1
+  week: week-1
+  title: "Test 1 — Data model, numbers, strings, collections"
+  summary: Days 1–3. Aliasing, identity, copying, hashing, operators, floats, strings, sets, dicts and comprehensions.
+  covers: [Day 1, Day 2, Day 3]
+  minutes: 20
+  pass_percent: 80
+  questions:
+    - id: q01
+      type: single
+      day: 1
+      topic: aliasing and +=
+      check: output
+      prompt: What does this print?
+      code: |
+        a = [1, 2]
+        b = a
+        a += [3]
+        b = b + [4]
+        print(a, b)
+      options:
+        - "[1, 2, 3] [1, 2, 3, 4]"
+        - "[1, 2, 3, 4] [1, 2, 3, 4]"
+        - "[1, 2, 3] [1, 2, 4]"
+        - "[1, 2] [1, 2, 4]"
+      answer: 0
+      explain: |
+        `a += [3]` extends the one list that both names share, so both see `[1, 2, 3]`.
+        `b = b + [4]` builds a **new** list and rebinds only `b`; `a` keeps `[1, 2, 3]`.
+
+    - id: q02
+      type: single
+      day: 1
+      topic: is vs ==
+      check: output
+      prompt: What does this print?
+      code: |
+        x = [1, 2]
+        y = list(x)
+        print(x == y, x is y, x[0] is y[0])
+      options:
+        - "True False True"
+        - "True True True"
+        - "True False False"
+        - "False False True"
+      answer: 0
+      explain: |
+        `list(x)` makes a new list with equal contents (`==` is `True`, `is` is `False`). It is a
+        shallow copy, so the items are the very same objects — and `1` is a cached small int
+        anyway — so `x[0] is y[0]` is `True`.
+
+    - id: q03
+      type: single
+      day: 1
+      topic: shallow copy
+      check: output
+      prompt: What does this print?
+      code: |
+        import copy
+        a = [[1], [2]]
+        b = copy.copy(a)
+        b[0].append(9)
+        b[1] = [7]
+        print(a)
+      options:
+        - "[[1, 9], [2]]"
+        - "[[1], [2]]"
+        - "[[1, 9], [7]]"
+        - "[[1], [7]]"
+      answer: 0
+      explain: |
+        A shallow copy shares the inner lists, so `b[0].append(9)` changes `a[0]` too.
+        `b[1] = [7]` replaces a slot in `b`'s own outer list, which `a` doesn't see.
+
+    - id: q04
+      type: multi
+      day: 1
+      topic: hashability
+      prompt: Which of these can be used as a dict key? Choose all that apply.
+      options:
+        - "(1, 2)"
+        - "[1, 2]"
+        - "frozenset({1, 2})"
+        - "(1, [2])"
+        - "'abc'"
+        - "{1: 2}"
+      answer: [0, 2, 4]
+      explain: |
+        Keys must be hashable. Tuples are hashable only when every item is — `(1, [2])` holds a
+        list, so it isn't. Lists and dicts are mutable and unhashable; `frozenset` and `str` are
+        immutable and hashable.
+
+    - id: q05
+      type: single
+      day: 1
+      topic: equal keys
+      check: output
+      prompt: What does this print?
+      code: |
+        d = {}
+        d[1] = "a"
+        d[1.0] = "b"
+        d[True] = "c"
+        print(len(d), d[1])
+      options:
+        - "1 c"
+        - "3 a"
+        - "1 a"
+        - "2 c"
+      answer: 0
+      explain: |
+        `1 == 1.0 == True` and they hash the same, so all three assignments hit one key. The
+        original key object stays, the last value wins: one entry, value `"c"`.
+
+    - id: q06
+      type: single
+      day: 2
+      topic: floor division
+      check: output
+      prompt: What does this print?
+      code: |
+        print(-7 // 2, -7 % 2, 7 // -2)
+      options:
+        - "-4 1 -4"
+        - "-3 -1 -3"
+        - "-3 1 -3"
+        - "-4 -1 -4"
+      answer: 0
+      explain: |
+        `//` floors toward minus infinity: `-3.5 → -4`. The remainder takes the divisor's sign
+        so that `(-4) * 2 + 1 == -7`. `7 // -2` is also `-3.5 → -4`.
+
+    - id: q07
+      type: single
+      day: 2
+      topic: "** vs ^"
+      check: output
+      prompt: What does this print?
+      code: |
+        print(2 ** 3, 2 ^ 3, -2 ** 2)
+      options:
+        - "8 1 -4"
+        - "8 8 4"
+        - "8 1 4"
+        - "6 1 -4"
+      answer: 0
+      explain: |
+        `**` is power, `^` is bitwise XOR (`0b10 ^ 0b11 = 0b01`), and `**` binds tighter than
+        unary minus, so `-2 ** 2` is `-(2 ** 2)`.
+
+    - id: q08
+      type: single
+      day: 2
+      topic: rounding and floats
+      check: output
+      prompt: What does this print?
+      code: |
+        print(round(2.5), round(3.5), 0.1 + 0.2 == 0.3)
+      options:
+        - "2 4 False"
+        - "3 4 False"
+        - "2 4 True"
+        - "3 3 False"
+      answer: 0
+      explain: |
+        `round` sends halves to the even neighbour (2.5 → 2, 3.5 → 4). `0.1 + 0.2` is
+        `0.30000000000000004` in binary floating point; compare with `math.isclose`.
+
+    - id: q09
+      type: single
+      day: 2
+      topic: string ordering
+      check: output
+      prompt: What does this print?
+      code: |
+        print(sorted(["10", "9", "100", "Z", "a"]))
+      options:
+        - "['10', '100', '9', 'Z', 'a']"
+        - "['9', '10', '100', 'Z', 'a']"
+        - "['Z', 'a', '10', '100', '9']"
+        - "['10', '100', '9', 'a', 'Z']"
+      answer: 0
+      explain: |
+        Strings compare character by character by code point: digits (48–57) < `Z` (90) < `a`
+        (97). `"100"` beats `"9"` because `"1" < "9"`. For numeric order use `key=int`.
+
+    - id: q10
+      type: single
+      day: 2
+      topic: f-strings
+      check: output
+      prompt: What does this print?
+      code: |
+        n = 1234.5678
+        print(f"{n:,.2f}|{0.075:.1%}|{7:03d}")
+      options:
+        - "1,234.57|7.5%|007"
+        - "1234.57|7.5%|007"
+        - "1,234.56|0.1%|7"
+        - "1,234.57|7.50%|700"
+      answer: 0
+      explain: |
+        `,` adds thousands separators and `.2f` rounds to two decimals; `.1%` multiplies by 100
+        and keeps one decimal; `03d` zero-pads to width 3.
+
+    - id: q11
+      type: single
+      day: 2
+      topic: slicing
+      check: output
+      prompt: What does this print?
+      code: |
+        s = "pipeline"
+        print(s[::-2], s[2:5], s[-3:])
+      options:
+        - "eiei pel ine"
+        - "enlepip pel ine"
+        - "eiei pe ine"
+        - "nlpp pel line"
+      answer: 0
+      explain: |
+        `s[::-2]` starts at the last character and takes every second one backwards: e, i, e, i.
+        `s[2:5]` is indexes 2, 3, 4 (`p`, `e`, `l`); `s[-3:]` is the last three characters.
+
+    - id: q12
+      type: single
+      day: 3
+      topic: set operators
+      check: output
+      prompt: What does this print?
+      code: |
+        a = {1, 2, 3, 4}
+        b = {3, 4, 5}
+        print(sorted(a ^ b), sorted(a - b))
+      options:
+        - "[1, 2, 5] [1, 2]"
+        - "[3, 4] [1, 2]"
+        - "[1, 2, 3, 4, 5] [5]"
+        - "[1, 2, 5] [5]"
+      answer: 0
+      explain: |
+        `^` is the symmetric difference (in exactly one set): 1, 2, 5. `a - b` keeps what is in
+        `a` but not in `b`: 1, 2. (`&` would be `{3, 4}`, `|` all five.)
+
+    - id: q13
+      type: single
+      day: 3
+      topic: comprehensions
+      prompt: Which comprehension evaluates to [0, 4, 16, 36, 64]?
+      options:
+        - "[i ** 2 for i in range(10) if i % 2 == 0]"
+        - "[i ^ 2 for i in range(10) if i % 2 == 0]"
+        - "[i ** 2 if i % 2 == 0 for i in range(10)]"
+        - "[i ** 2 for i in range(0, 10, 2) if i]"
+      answer: 0
+      explain: |
+        A filter goes **after** the loop. `^` is XOR, not power. `x if c for …` without `else`
+        is a syntax error. The last one drops `0` because `if i` is false for 0.
+
+    - id: q14
+      type: single
+      day: 3
+      topic: dict methods
+      check: output
+      prompt: What does this print?
+      code: |
+        d = {"b": 1}
+        d.setdefault("a", []).append(5)
+        d.setdefault("b", 99)
+        d.update(c=3)
+        print(d)
+      options:
+        - "{'b': 1, 'a': [5], 'c': 3}"
+        - "{'b': 99, 'a': [5], 'c': 3}"
+        - "{'a': [5], 'b': 1, 'c': 3}"
+        - "{'b': 1, 'a': 5, 'c': 3}"
+      answer: 0
+      explain: |
+        `setdefault` inserts only when the key is missing and returns the value, so the new list
+        receives `5`; for the existing `"b"` it changes nothing. Dicts keep insertion order.
+
+    - id: q15
+      type: order
+      day: 3
+      topic: dict counting
+      prompt: Tap the lines in order to count each word and print the counts in alphabetical order. Two lines are traps — leave them out.
+      lines:
+        - "counts = {}"
+        - "for w in \"b a b c a b\".split():"
+        - "    counts[w] = counts.get(w, 0) + 1"
+        - "for w in sorted(counts):"
+        - "    print(w, counts[w])"
+      distractors:
+        - "    counts[w] += 1"
+        - "for w in counts.sort():"
+      explain: |
+        ```python
+        counts = {}
+        for w in "b a b c a b".split():
+            counts[w] = counts.get(w, 0) + 1
+        for w in sorted(counts):
+            print(w, counts[w])
+        ```
+        `counts[w] += 1` raises `KeyError` the first time a word is seen, and dicts have no
+        `.sort()`. Prints `a 2`, `b 3`, `c 1`.
+
+- id: py-w1-t2
+  week: week-1
+  title: "Test 2 — Sorting, functional tools, scope, arguments"
+  summary: Days 4–5. key functions, min/max, lazy map/zip, any/all, unpacking, LEGB, defaults, *args/**kwargs, closures.
+  covers: [Day 4, Day 5]
+  minutes: 20
+  pass_percent: 80
+  questions:
+    - id: q01
+      type: single
+      day: 4
+      topic: sort key
+      check: output
+      prompt: What does this print?
+      code: |
+        data = [(1, "b"), (3, "a"), (2, "b")]
+        print(sorted(data, key=lambda t: t[1]))
+      options:
+        - "[(3, 'a'), (1, 'b'), (2, 'b')]"
+        - "[(3, 'a'), (2, 'b'), (1, 'b')]"
+        - "[(1, 'b'), (2, 'b'), (3, 'a')]"
+        - "[(1, 'b'), (3, 'a'), (2, 'b')]"
+      answer: 0
+      explain: |
+        Only the second element is compared. `(1, 'b')` and `(2, 'b')` tie, and Python's sort is
+        stable, so they keep their original order.
+
+    - id: q02
+      type: single
+      day: 4
+      topic: multi-key sort
+      check: output
+      prompt: What does this print?
+      code: |
+        rows = [("x", 2), ("y", 5), ("x", 9), ("y", 1)]
+        rows.sort(key=lambda r: (r[0], -r[1]))
+        print(rows)
+      options:
+        - "[('x', 9), ('x', 2), ('y', 5), ('y', 1)]"
+        - "[('x', 2), ('x', 9), ('y', 1), ('y', 5)]"
+        - "[('y', 5), ('y', 1), ('x', 9), ('x', 2)]"
+        - "[('x', 9), ('y', 5), ('x', 2), ('y', 1)]"
+      answer: 0
+      explain: |
+        The tuple key sorts by name ascending, then by the **negated** number — i.e. number
+        descending within each name.
+
+    - id: q03
+      type: single
+      day: 4
+      topic: max with key
+      check: output
+      prompt: What does this print?
+      code: |
+        stock = {"tea": 5, "milk": 12, "sugar": 7}
+        print(max(stock), max(stock, key=stock.get))
+      options:
+        - "tea milk"
+        - "milk milk"
+        - "tea 12"
+        - "sugar milk"
+      answer: 0
+      explain: |
+        Iterating a dict gives its keys. `max(stock)` compares the key strings (`"tea"` is
+        largest); `key=stock.get` compares them by value, so `"milk"` (12) wins.
+
+    - id: q04
+      type: single
+      day: 4
+      topic: lazy iterators
+      check: output
+      prompt: What does this print?
+      code: |
+        m = map(str.upper, ["a", "b"])
+        print(list(m), list(m))
+      options:
+        - "['A', 'B'] []"
+        - "['A', 'B'] ['A', 'B']"
+        - "['a', 'b'] []"
+        - "TypeError"
+      answer: 0
+      explain: |
+        `map` returns a single-use iterator. The first `list` consumes it; the second finds it
+        empty.
+
+    - id: q05
+      type: single
+      day: 4
+      topic: zip and enumerate
+      check: output
+      prompt: What does this print?
+      code: |
+        names = ["a", "b", "c"]
+        ages = [30, 40]
+        print(list(enumerate(zip(names, ages), 1)))
+      options:
+        - "[(1, ('a', 30)), (2, ('b', 40))]"
+        - "[(0, ('a', 30)), (1, ('b', 40))]"
+        - "[(1, ('a', 30)), (2, ('b', 40)), (3, ('c', None))]"
+        - "ValueError"
+      answer: 0
+      explain: |
+        `zip` stops at the shorter input (dropping `"c"`), and `enumerate(..., 1)` numbers from 1.
+        Use `zip(..., strict=True)` when a length mismatch should be an error.
+
+    - id: q06
+      type: single
+      day: 4
+      topic: any and all
+      check: output
+      prompt: What does this print?
+      code: |
+        print(all([]), any([]), all([0, 1]), any([0, ""]))
+      options:
+        - "True False False False"
+        - "False False False False"
+        - "True True False True"
+        - "False True True False"
+      answer: 0
+      explain: |
+        `all` of nothing is `True` (no counter-example), `any` of nothing is `False`. `0` and
+        `""` are falsy, so `all([0, 1])` and `any([0, ""])` are both `False`.
+
+    - id: q07
+      type: single
+      day: 4
+      topic: star unpacking
+      check: output
+      prompt: What does this print?
+      code: |
+        first, *mid, last = "python"
+        print(first, mid, last)
+      options:
+        - "p ['y', 't', 'h', 'o'] n"
+        - "p ('y', 't', 'h', 'o') n"
+        - "p ytho n"
+        - "ValueError"
+      answer: 0
+      explain: A starred target always collects into a **list**, whatever was unpacked.
+
+    - id: q08
+      type: single
+      day: 5
+      topic: late binding
+      check: output
+      prompt: What does this print?
+      code: |
+        fs = [lambda x: x * i for i in range(1, 4)]
+        print([f(10) for f in fs])
+      options:
+        - "[30, 30, 30]"
+        - "[10, 20, 30]"
+        - "[0, 10, 20]"
+        - "[10, 10, 10]"
+      answer: 0
+      explain: |
+        Each lambda looks `i` up when it is **called**; by then the loop has finished with
+        `i == 3`. Freeze the value with a default: `lambda x, i=i: x * i`.
+
+    - id: q09
+      type: single
+      day: 5
+      topic: UnboundLocalError
+      prompt: What happens when this runs?
+      code: |
+        count = 0
+        def inc():
+            count += 1
+            return count
+        print(inc())
+      options:
+        - "UnboundLocalError is raised"
+        - "It prints 1"
+        - "It prints 0"
+        - "SyntaxError when the function is defined"
+      answer: 0
+      explain: |
+        `count += 1` assigns to `count`, so `count` is local for the whole function, and the
+        read on the right-hand side finds no local value yet. Pass the value in and return it,
+        or (less ideal) declare `global count`.
+
+    - id: q10
+      type: single
+      day: 5
+      topic: nonlocal
+      check: output
+      prompt: What does this print?
+      code: |
+        x = "g"
+        def outer():
+            x = "e"
+            def inner():
+                nonlocal x
+                x = "i"
+            inner()
+            return x
+        print(outer(), x)
+      options:
+        - "i g"
+        - "e g"
+        - "i i"
+        - "e i"
+      answer: 0
+      explain: |
+        `nonlocal x` rebinds `outer`'s `x`, so `outer` returns `"i"`. The module-level `x` is a
+        different variable and stays `"g"`.
+
+    - id: q11
+      type: single
+      day: 5
+      topic: mutable default
+      check: output
+      prompt: What does this print?
+      code: |
+        def add(x, acc=[]):
+            acc.append(x)
+            return len(acc)
+        print(add("a"), add("b"), add("c", []))
+      options:
+        - "1 2 1"
+        - "1 1 1"
+        - "1 2 3"
+        - "3 3 1"
+      answer: 0
+      explain: |
+        The default list is created once at `def` time and shared, so the second call sees two
+        items. The third call passes its own fresh list.
+
+    - id: q12
+      type: single
+      day: 5
+      topic: "*args and **kwargs"
+      check: output
+      prompt: What does this print?
+      code: |
+        def f(a, *args, b=0, **kw):
+            return a, args, b, kw
+        print(f(1, 2, 3, b=4, c=5))
+      options:
+        - "(1, (2, 3), 4, {'c': 5})"
+        - "(1, [2, 3], 4, {'c': 5})"
+        - "(1, (2, 3), 0, {'b': 4, 'c': 5})"
+        - "TypeError"
+      answer: 0
+      explain: |
+        Extra positional arguments are packed into the tuple `args`. `b` is a keyword-only
+        parameter, so `b=4` binds it. Unmatched keywords go into the dict `kw`.
+
+    - id: q13
+      type: multi
+      day: 5
+      topic: positional-only and keyword-only
+      prompt: "Given `def save(data, /, *, overwrite=False): ...` — which calls work? Choose all that apply."
+      options:
+        - "save(\"x\")"
+        - "save(\"x\", overwrite=True)"
+        - "save(\"x\", True)"
+        - "save(data=\"x\")"
+        - "save(*[\"x\"], **{\"overwrite\": True})"
+      answer: [0, 1, 4]
+      explain: |
+        `data` is positional-only (before `/`) and `overwrite` is keyword-only (after `*`).
+        `save("x", True)` passes `overwrite` by position and `save(data="x")` passes `data` by
+        name — both `TypeError`. Unpacking with `*` and `**` is the same as writing the
+        arguments out.
+
+    - id: q14
+      type: single
+      day: 5
+      topic: closures
+      check: output
+      prompt: What does this print?
+      code: |
+        def make_counter():
+            n = 0
+            def step():
+                nonlocal n
+                n += 1
+                return n
+            return step
+        a = make_counter()
+        b = make_counter()
+        print(a(), a(), b())
+      options:
+        - "1 2 1"
+        - "1 2 3"
+        - "1 1 1"
+        - "0 1 0"
+      answer: 0
+      explain: |
+        Each call to `make_counter` creates a new `n`, so `a` and `b` are independent closures
+        with their own state.
+
+    - id: q15
+      type: order
+      day: 4
+      topic: filter and sort
+      prompt: Tap the lines in order to print the employees paid more than 80, highest pay first. Two lines are traps.
+      lines:
+        - "emps = [(\"Riya\", 90), (\"Sam\", 70), (\"Lee\", 85)]"
+        - "high = [e for e in emps if e[1] > 80]"
+        - "high.sort(key=lambda e: e[1], reverse=True)"
+        - "for name, pay in high:"
+        - "    print(name, pay)"
+      distractors:
+        - "high = high.sort(key=lambda e: e[1])"
+        - "for name, pay in enumerate(high):"
+      explain: |
+        ```python
+        emps = [("Riya", 90), ("Sam", 70), ("Lee", 85)]
+        high = [e for e in emps if e[1] > 80]
+        high.sort(key=lambda e: e[1], reverse=True)
+        for name, pay in high:
+            print(name, pay)
+        ```
+        `high = high.sort(...)` throws the list away (`sort` returns `None`), and `enumerate`
+        would unpack `(index, tuple)` pairs. Prints `Riya 90` then `Lee 85`.
+
+- id: py-w1-t3
+  week: week-1
+  title: "Test 3 — Exceptions, context managers, generators + revision"
+  summary: Days 6–7 plus a mixed check of the Week 1 weak spots.
+  covers: [Day 6, Day 7, Revision]
+  minutes: 20
+  pass_percent: 80
+  questions:
+    - id: q01
+      type: single
+      day: 6
+      topic: try/except/else/finally
+      check: output
+      prompt: What does this print?
+      code: |
+        def f(v):
+            try:
+                r = 10 / v
+            except ZeroDivisionError:
+                return "E"
+            else:
+                return "L"
+            finally:
+                print("F", end=" ")
+        print(f(2), f(0))
+      options:
+        - "F F L E"
+        - "L F E F"
+        - "F L F E"
+        - "L E F F"
+      answer: 0
+      explain: |
+        Both calls run (and print `F `) before `print` receives its arguments. `else` runs only
+        when there was no exception, `except` only when there was; `finally` always runs, just
+        before the value is handed back.
+
+    - id: q02
+      type: single
+      day: 6
+      topic: return in finally
+      check: output
+      prompt: What does this print?
+      code: |
+        def g():
+            try:
+                return 1
+            finally:
+                return 2
+        print(g())
+      options:
+        - "2"
+        - "1"
+        - "1 then 2"
+        - "SyntaxError"
+      answer: 0
+      explain: |
+        `finally` runs after the `return 1` is prepared, and its own `return` replaces it. This
+        also silently discards exceptions — never return from `finally`.
+
+    - id: q03
+      type: single
+      day: 6
+      topic: except order
+      check: output
+      prompt: What does this print?
+      code: |
+        try:
+            [1, 2][5]
+        except LookupError:
+            print("lookup")
+        except IndexError:
+            print("index")
+      options:
+        - "lookup"
+        - "index"
+        - "lookup then index"
+        - "a traceback"
+      answer: 0
+      explain: |
+        Clauses are tried top to bottom and the first match wins. `IndexError` is a subclass of
+        `LookupError`, so the first clause catches it — put specific exceptions first.
+
+    - id: q04
+      type: multi
+      day: 6
+      topic: except Exception
+      prompt: Which statements about `except Exception:` are true? Choose all that apply.
+      options:
+        - It catches ValueError and KeyError
+        - It catches KeyboardInterrupt
+        - It does not catch SystemExit
+        - It is safer than a bare except
+        - Its block runs even when nothing was raised
+      answer: [0, 2, 3]
+      explain: |
+        `KeyboardInterrupt` and `SystemExit` derive from `BaseException`, not `Exception`, so
+        Ctrl+C and `sys.exit()` still work. An `except` block runs only when something matching
+        was raised — that's what `else`/`finally` are for.
+
+    - id: q05
+      type: single
+      day: 6
+      topic: exception chaining
+      check: output
+      prompt: What does this print?
+      code: |
+        try:
+            try:
+                int("x")
+            except ValueError as e:
+                raise KeyError("k") from e
+        except KeyError as err:
+            print(type(err.__cause__).__name__)
+      options:
+        - "ValueError"
+        - "KeyError"
+        - "NoneType"
+        - "TypeError"
+      answer: 0
+      explain: "`raise … from e` stores the original exception in `__cause__`."
+
+    - id: q06
+      type: single
+      day: 6
+      topic: context managers
+      check: output
+      prompt: What does this print?
+      code: |
+        class Quiet:
+            def __enter__(self):
+                return self
+            def __exit__(self, et, e, tb):
+                print("exit", et.__name__)
+                return True
+        with Quiet():
+            1 / 0
+        print("after")
+      options:
+        - "exit ZeroDivisionError\nafter"
+        - "a ZeroDivisionError traceback only"
+        - "exit ZeroDivisionError, then a traceback"
+        - "after"
+      answer: 0
+      explain: |
+        `__exit__` always runs and receives the exception. Returning `True` suppresses it, so the
+        program continues after the `with` block.
+
+    - id: q07
+      type: single
+      day: 6
+      topic: __name__
+      prompt: "`etl.py` contains `print(__name__)`. You run `python main.py`, and `main.py` does `import etl`. What does etl.py print?"
+      options:
+        - "etl"
+        - "__main__"
+        - "main"
+        - "nothing — imported modules don't run"
+      answer: 0
+      explain: |
+        Importing runs the module's top-level code with `__name__` set to the module name. Only
+        the file Python was asked to run gets `"__main__"`.
+
+    - id: q08
+      type: single
+      day: 7
+      topic: exhaustion
+      check: output
+      prompt: What does this print?
+      code: |
+        g = (n * 2 for n in range(3))
+        print(sum(g), sum(g), list(g))
+      options:
+        - "6 0 []"
+        - "6 6 [0, 2, 4]"
+        - "6 0 [0, 2, 4]"
+        - "TypeError"
+      answer: 0
+      explain: A generator is single-use. The first `sum` consumes it; afterwards it yields nothing.
+
+    - id: q09
+      type: single
+      day: 7
+      topic: generator laziness
+      check: output
+      prompt: What does this print?
+      code: |
+        def gen():
+            print("A", end="")
+            yield 1
+            print("B", end="")
+            yield 2
+        g = gen()
+        print("C", end="")
+        print(next(g), end="")
+      options:
+        - "CA1"
+        - "AC1"
+        - "CAB1"
+        - "AB12C"
+      answer: 0
+      explain: |
+        Calling `gen()` runs nothing. The first `next` runs up to the first `yield` (printing
+        `A`) and pauses there — `B` is never reached.
+
+    - id: q10
+      type: single
+      day: 7
+      topic: next with default
+      check: output
+      prompt: What does this print?
+      code: |
+        it = iter([1])
+        print(next(it), next(it, "done"), next(it, None))
+      options:
+        - "1 done None"
+        - "1 done done"
+        - "StopIteration"
+        - "1 None None"
+      answer: 0
+      explain: "`next(it, default)` returns the default instead of raising `StopIteration` once the iterator is exhausted."
+
+    - id: q11
+      type: single
+      day: 7
+      topic: groupby
+      check: output
+      prompt: What does this print?
+      code: |
+        from itertools import groupby
+        s = "aabaa"
+        print([k + str(len(list(g))) for k, g in groupby(s)])
+      options:
+        - "['a2', 'b1', 'a2']"
+        - "['a4', 'b1']"
+        - "['a2', 'b1']"
+        - "['a', 'b', 'a']"
+      answer: 0
+      explain: "`groupby` groups **consecutive** equal items only; sort first if you want one group per key."
+
+    - id: q12
+      type: order
+      day: 7
+      topic: generator function
+      prompt: Tap the lines in order to build a generator of the even numbers and print them as a list. Two lines are traps.
+      lines:
+        - "def evens(nums):"
+        - "    for n in nums:"
+        - "        if n % 2 == 0:"
+        - "            yield n"
+        - "print(list(evens([1, 2, 3, 4])))"
+      distractors:
+        - "            return n"
+        - "print(evens([1, 2, 3, 4]))"
+      explain: |
+        ```python
+        def evens(nums):
+            for n in nums:
+                if n % 2 == 0:
+                    yield n
+        print(list(evens([1, 2, 3, 4])))
+        ```
+        `return n` would stop at the first even number, and printing the generator object
+        shows `<generator object …>` instead of `[2, 4]`.
+
+    - id: q13
+      type: single
+      day: 7
+      topic: streaming large files
+      prompt: You need the total of one column in a 40 GB CSV on a machine with 4 GB of RAM. Which approach works?
+      options:
+        - Iterate the open file line by line and feed a generator expression to sum()
+        - Call f.readlines() and sum a list comprehension over it
+        - Read everything with f.read() and split it into lines
+        - Build a list of dicts for all rows, then sum the column
+      answer: 0
+      explain: |
+        A file object is a lazy line iterator; a generator expression keeps only the current line
+        in memory. Every other option materialises the whole file.
+
+    - id: q14
+      type: single
+      day: 1
+      topic: revision of weak spots
+      check: output
+      prompt: Revision — what does this print?
+      code: |
+        print(-3 // 2, {1, 2} & {2, 3}, sorted("bA"))
+      options:
+        - "-2 {2} ['A', 'b']"
+        - "-1 {1, 2, 3} ['A', 'b']"
+        - "-2 {1, 2, 3} ['b', 'A']"
+        - "-1 {2} ['b', 'A']"
+      answer: 0
+      explain: |
+        Floor division rounds down (`-1.5 → -2`), `&` is intersection, and uppercase letters
+        sort before lowercase.
+
+    - id: q15
+      type: order
+      day: 6
+      topic: try/except/else/finally
+      prompt: Tap the lines in order so parse() returns the number, returns None for bad input, and always prints "checked".
+      lines:
+        - "def parse(text):"
+        - "    try:"
+        - "        value = int(text)"
+        - "    except ValueError:"
+        - "        return None"
+        - "    else:"
+        - "        return value"
+        - "    finally:"
+        - "        print(\"checked\")"
+      explain: |
+        ```python
+        def parse(text):
+            try:
+                value = int(text)
+            except ValueError:
+                return None
+            else:
+                return value
+            finally:
+                print("checked")
+        ```
+        The order is fixed by the language: `try`, then `except`, then `else`, then `finally`.

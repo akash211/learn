@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import clsx from "clsx";
+import { Reveal, RunnableCode } from "./CodeRunner";
 
 export function Card({
   children,
@@ -116,15 +117,20 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
   );
 }
 
-/** Markdown renderer with copy-to-clipboard on fenced code blocks. */
-export function Markdown({ children, className }: { children: string; className?: string }) {
+/**
+ * Markdown renderer with copy-to-clipboard on fenced code blocks.
+ *
+ * `runnable` (Python study pages) upgrades fences: ```python gets Run/Edit/Copy, ```output is a
+ * tap-to-reveal expected output, and ````answer is a tap-to-reveal answer rendered as Markdown.
+ */
+export function Markdown({ children, className, runnable }: { children: string; className?: string; runnable?: boolean }) {
   return (
     <div className={clsx("md", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true }]]}
+        rehypePlugins={[[rehypeHighlight, { detect: true, ignoreMissing: true, plainText: ["output", "answer", "text"] }]]}
         components={{
-          pre: CodeBlock,
+          pre: runnable ? RichPre : CodeBlock,
           a: ({ children: kids, href }) => (
             <a href={href} target={href?.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
               {kids}
@@ -136,6 +142,42 @@ export function Markdown({ children, className }: { children: string; className?
       </ReactMarkdown>
     </div>
   );
+}
+
+type HastLike = { type?: string; tagName?: string; value?: string; properties?: { className?: unknown }; children?: HastLike[] };
+
+function hastText(node: HastLike | undefined): string {
+  if (!node) return "";
+  if (node.type === "text") return node.value ?? "";
+  return (node.children ?? []).map(hastText).join("");
+}
+
+/** Language and raw text of a fenced block, read from the hast tree (highlighting included). */
+function fenceInfo(node: unknown): { lang: string; text: string } {
+  const pre = node as HastLike | undefined;
+  const code = pre?.children?.find((c) => c.type === "element" && c.tagName === "code");
+  const cls = code?.properties?.className;
+  const classes = Array.isArray(cls) ? cls.map(String) : typeof cls === "string" ? cls.split(" ") : [];
+  const lang = classes.find((c) => c.startsWith("language-"))?.slice("language-".length) ?? "";
+  return { lang, text: hastText(code).replace(/\n$/, "") };
+}
+
+function RichPre({ node, children }: { node?: unknown; children?: React.ReactNode }) {
+  const { lang, text } = fenceInfo(node);
+  if (lang === "python" || lang === "py") return <RunnableCode code={text} />;
+  if (lang === "output")
+    return (
+      <Reveal label="Expected output — predict first, then tap" mono>
+        <pre>{text}</pre>
+      </Reveal>
+    );
+  if (lang === "answer")
+    return (
+      <Reveal label="Show answer">
+        <Markdown runnable>{text}</Markdown>
+      </Reveal>
+    );
+  return <CodeBlock>{children}</CodeBlock>;
 }
 
 function CodeBlock({ children }: { children?: React.ReactNode }) {

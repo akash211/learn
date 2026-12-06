@@ -21,6 +21,7 @@ export default function App() {
   const [palette, setPalette] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const [menu, setMenu] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -39,9 +40,10 @@ export default function App() {
     localStorage.setItem("learn.theme", dark ? "dark" : "light");
   }, [dark]);
 
-  // scroll to top on navigation
+  // scroll to top on navigation, and close the mobile menu
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    setMenu(false);
   }, [location.pathname]);
 
   return (
@@ -97,29 +99,57 @@ export default function App() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/85 px-4 py-2.5 backdrop-blur">
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-canvas/85 px-3 py-2.5 backdrop-blur md:gap-3 md:px-4">
+          <NavLink
+            to="/"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent text-[13px] font-bold text-canvas md:hidden"
+            aria-label="Dashboard"
+          >
+            L
+          </NavLink>
           <button
             onClick={() => setPalette(true)}
-            className="flex flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-[13px] text-muted hover:border-accent/40 md:max-w-lg"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-[13px] text-muted hover:border-accent/40 md:max-w-lg"
           >
             <span>Search</span>
-            <span className="ml-auto rounded border border-line px-1.5 py-0.5 text-[10px]">⌘K</span>
+            <span className="ml-auto hidden rounded border border-line px-1.5 py-0.5 text-[10px] sm:inline">⌘K</span>
           </button>
-          <div className="ml-auto flex items-center gap-1 md:hidden">
-            {NAV.slice(0, 6).map((i) => (
-              <NavLink
-                key={i.to}
-                to={i.to}
-                end={i.end}
-                className={({ isActive }) =>
-                  clsx("rounded px-2 py-1 text-[11px]", isActive ? "text-accent" : "text-muted")
-                }
-              >
-                {i.label.split(" ")[0]}
-              </NavLink>
-            ))}
-          </div>
+          <button
+            onClick={() => setMenu((v) => !v)}
+            className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-[13px] text-muted md:hidden"
+            aria-expanded={menu}
+          >
+            {menu ? "✕ Close" : "☰ Menu"}
+          </button>
         </header>
+        {menu && (
+          <div className="fadeup sticky top-[53px] z-20 border-b border-line bg-canvas px-3 pb-3 pt-2 shadow-lg md:hidden">
+            <nav className="grid grid-cols-2 gap-1">
+              {NAV.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => setMenu(false)}
+                  className={({ isActive }) =>
+                    clsx(
+                      "rounded-lg px-3 py-2.5 text-[14px]",
+                      isActive ? "bg-accentsoft font-medium text-accent" : "text-ink hover:bg-elevated",
+                    )
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+            <button
+              onClick={() => setDark((v) => !v)}
+              className="mt-2 w-full rounded-lg border border-line px-3 py-2.5 text-left text-[14px] text-muted"
+            >
+              {dark ? "☾  Dark theme" : "☀  Light theme"}
+            </button>
+          </div>
+        )}
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8">
           <Outlet />

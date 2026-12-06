@@ -16,7 +16,7 @@ from . import ai
 from .config import settings
 from .content import rebuild_search_index, store
 from .db import engine, init_db
-from .routers import ai_chat, interview_api, learning, playground, state
+from .routers import ai_chat, assessments, interview_api, learning, playground, state
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("learn")
@@ -48,6 +48,7 @@ app.include_router(state.router)
 app.include_router(ai_chat.router)
 app.include_router(interview_api.router)
 app.include_router(playground.router)
+app.include_router(assessments.router)
 
 
 @app.get("/api/health")
@@ -56,6 +57,7 @@ def health() -> dict:
         "ok": True,
         "techs": len(store.techs),
         "errors": store.errors,
+        "tests": len(store.tests),
         "ai": ai.configured(),
     }
 

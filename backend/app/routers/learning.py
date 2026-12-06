@@ -11,6 +11,7 @@ from sqlalchemy import text
 from ..content import store
 from ..db import engine
 from ..models import Bookmark, ChapterProgress, QuestionState, TechProgress
+from .assessments import week_context
 
 router = APIRouter(prefix="/api", tags=["learning"])
 
@@ -120,6 +121,7 @@ def get_tech(slug: str) -> dict[str, Any]:
             for c in tech.chapters
         ],
         "lastChapter": last,
+        "hasCourse": bool(tech.course),
         "counts": {
             "basic": len(tech.basic),
             "recent": len(tech.recent),
@@ -156,6 +158,7 @@ def get_chapter(slug: str, chapter_id: str) -> dict[str, Any]:
         },
         "prev": {"id": tech.chapters[idx - 1].id, "title": tech.chapters[idx - 1].title} if idx > 0 else None,
         "next": {"id": tech.chapters[idx + 1].id, "title": tech.chapters[idx + 1].title} if idx + 1 < len(tech.chapters) else None,
+        "week": week_context(tech, chapter_id),
     }
 
 

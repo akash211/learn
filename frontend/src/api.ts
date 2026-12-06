@@ -51,6 +51,7 @@ export type TechDetail = {
   relations: { to: string; type: string; note: string; title: string }[];
   chapters: ChapterMeta[];
   lastChapter: string | null;
+  hasCourse?: boolean;
   counts: { basic: number; recent: number; scenarios: number; quickrev: number };
 };
 
@@ -59,7 +60,128 @@ export type Chapter = {
   chapter: { id: string; title: string; minutes: number; level: string; body: string; completed: boolean };
   prev: { id: string; title: string } | null;
   next: { id: string; title: string } | null;
+  week?: WeekContext | null;
 };
+
+export type WeekContext = {
+  id: string;
+  number: number;
+  title: string;
+  day: number;
+  daysTotal: number;
+  prev: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+  tests: { id: string; title: string }[];
+};
+
+// ------------------------------------------------------------ study plan + tests
+export type CourseTest = {
+  id: string;
+  title: string;
+  summary: string;
+  covers: string[];
+  questions: number;
+  minutes: number;
+  passPercent: number;
+  attempts: number;
+  best: number | null;
+  passed: boolean;
+  last: { id: number; percent: number; passed: boolean; score: number; total: number; submittedAt: string } | null;
+};
+
+export type CourseWeek = {
+  id: string;
+  number: number;
+  title: string;
+  summary: string;
+  topics: string[];
+  passPercent: number;
+  unlockAfter: string | null;
+  unlocked: boolean;
+  days: { day: number; id: string; title: string; minutes: number; completed: boolean }[];
+  daysCompleted: number;
+  tests: CourseTest[];
+  testsPassed: number;
+  complete: boolean;
+};
+
+export type Course = { tech: { slug: string; title: string }; weeks: CourseWeek[] };
+
+export type TestQuestionView = {
+  id: string;
+  type: "single" | "multi" | "order";
+  prompt: string;
+  code: string;
+  topic: string;
+  options?: string[];
+  pick?: number;
+  pieces?: { id: number; text: string }[];
+  needed?: number;
+};
+
+export type TestView = {
+  id: string;
+  tech: string;
+  week: string;
+  title: string;
+  summary: string;
+  minutes: number;
+  passPercent: number;
+  covers: string[];
+  questions: TestQuestionView[];
+};
+
+export type AnswerValue = number | number[];
+
+export type QuestionResult = {
+  id: string;
+  type: "single" | "multi" | "order";
+  topic: string;
+  day: number | null;
+  prompt: string;
+  code: string;
+  options: string[];
+  lines: string[];
+  distractors: string[];
+  given: AnswerValue | null;
+  givenText: string;
+  answer: AnswerValue;
+  answerText: string;
+  correct: boolean;
+  explain: string;
+};
+
+export type AttemptResult = {
+  attemptId: number;
+  testId: string;
+  title: string;
+  passPercent: number;
+  submittedAt: string | null;
+  durationS: number | null;
+  score: number;
+  total: number;
+  percent: number;
+  passed: boolean;
+  results: QuestionResult[];
+};
+
+export type AttemptSummary = {
+  id: number;
+  test: string;
+  tech: string;
+  week: string;
+  title: string;
+  score: number;
+  total: number;
+  percent: number;
+  passed: boolean;
+  durationS: number | null;
+  startedAt: string | null;
+  submittedAt: string | null;
+  wrong: { q: string; topic: string; given: string; correct: string }[];
+};
+
+export type AttemptDetail = Omit<AttemptSummary, "wrong"> & { results: QuestionResult[]; passPercent: number | null };
 
 export type Question = {
   id: string;
@@ -280,11 +402,29 @@ export const api = {
     fetch("/api/playground/datasets").then((r) => ensure<{ tables: { name: string; columns: string[]; rows: number }[] }>(r)),
   runPython: (code: string) =>
     fetch("/api/playground/python", { method: "POST", ...json({ code }) }).then((r) =>
-      ensure<{ ok: boolean; stdout: string; stderr: string; durationMs: number }>(r),
+      ensure<{ ok: boolean; stdout: string; stderr: string; durationMs: number; exitCode?: number }>(r),
     ),
   runBash: (code: string) =>
     fetch("/api/playground/bash", { method: "POST", ...json({ code }) }).then((r) =>
       ensure<{ ok: boolean; stdout: string; stderr: string; durationMs: number }>(r),
+    ),
+  course: (slug: string) => fetch(`/api/tech/${slug}/course`).then((r) => ensure<Course>(r)),
+  test: (id: string) => fetch(`/api/tests/${encodeURIComponent(id)}`).then((r) => ensure<TestView>(r)),
+  submitTest: (id: string, body: { answers: Record<string, AnswerValue>; started_at?: string; duration_s?: number }) =>
+    fetch(`/api/tests/${encodeURIComponent(id)}/attempts`, { method: "POST", ...json(body) }).then((r) =>
+      ensure<AttemptResult>(r),
+    ),
+  attempts: (params: { tech?: string; test?: string; week?: string } = {}) => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
+    return fetch(`/api/tests/attempts?${q}`).then((r) => ensure<AttemptSummary[]>(r));
+  },
+  attempt: (id: number | string) => fetch(`/api/tests/attempts/${id}`).then((r) => ensure<AttemptDetail>(r)),
+  testReport: (tech: string, week?: string) =>
+    fetch(`/api/tests/report?tech=${encodeURIComponent(tech)}${week ? `&week=${encodeURIComponent(week)}` : ""}`).then(
+      async (r) => {
+        if (!r.ok) throw new Error(r.statusText);
+        return r.text();
+      },
     ),
   runSql: (sql: string) =>
     fetch("/api/playground/sql", { method: "POST", ...json({ sql }) }).then((r) =>

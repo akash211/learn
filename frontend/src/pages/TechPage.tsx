@@ -4,7 +4,10 @@ import { api, type ChapterMeta, type Question, type Scenario, type TechDetail, t
 import { Badge, Button, Card, Empty, Markdown, SectionTitle, Spinner } from "../components/ui";
 import { QACard } from "../components/QACard";
 import { AIDrawer } from "../components/AIDrawer";
+import { StudyPlan } from "../components/StudyPlan";
 import clsx from "clsx";
+
+const PLAN_TAB = ["plan", "Study plan"] as const;
 
 const TABS = [
   ["intro", "Introduction"],
@@ -15,12 +18,12 @@ const TABS = [
   ["quickrev", "Quick revision"],
 ] as const;
 
-type TabKey = (typeof TABS)[number][0];
+type TabKey = (typeof TABS)[number][0] | (typeof PLAN_TAB)[0];
 
 export default function TechPage() {
   const { slug = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const tab = (params.get("tab") as TabKey) || "intro";
+  const requested = params.get("tab") as TabKey | null;
   const [tech, setTech] = useState<TechDetail | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
@@ -28,6 +31,7 @@ export default function TechPage() {
   const [aiOpen, setAiOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  const tab: TabKey = requested ?? (tech?.hasCourse ? "plan" : "intro");
 
   useEffect(() => {
     setTech(null);
@@ -70,6 +74,7 @@ export default function TechPage() {
   if (!tech) return <p className="text-sm text-muted">Loading…</p>;
 
   const completed = tech.chapters.filter((c) => c.completed).length;
+  const tabs = tech.hasCourse ? [PLAN_TAB, ...TABS] : TABS;
 
   return (
     <div className="space-y-6">
@@ -115,7 +120,7 @@ export default function TechPage() {
       </div>
 
       <div className="flex gap-1 overflow-x-auto border-b border-line pb-px">
-        {TABS.map(([key, label]) => (
+        {tabs.map(([key, label]) => (
           <button
             key={key}
             onClick={() => setParams({ tab: key })}
@@ -128,6 +133,8 @@ export default function TechPage() {
           </button>
         ))}
       </div>
+
+      {tab === "plan" && <StudyPlan slug={slug} />}
 
       {tab === "intro" && <Intro tech={tech} />}
 

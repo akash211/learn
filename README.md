@@ -17,6 +17,7 @@ OpenAI-compatible client.
 | Mock interviews: config → one question at a time → hints → evaluation → report → history | working |
 | AI tutor with chapter context, streamed answers, "improve my answer" | working (needs a model endpoint) |
 | Playgrounds: Python and Bash in isolated containers, SQL on DuckDB | working |
+| Python study plan: daily lessons with runnable code (Run / Edit / Copy on every block, phone-friendly), three auto-graded tap-to-answer tests per week, attempt log in `data/test-results.jsonl` | working |
 | Technology relationship map | working |
 | Content authoring without code changes | working — add a folder under `content/tech/` |
 
