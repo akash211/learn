@@ -1,16 +1,18 @@
 """Isolated code execution.
 
 Python and Bash run in a throwaway container: no network, no host mounts, read-only root
-filesystem, memory/CPU caps and a hard timeout. SQL runs in-process on DuckDB against a
-separate playground database, which cannot touch learn.db.
+filesystem, memory/CPU caps and a hard timeout. The code is piped to the interpreter on stdin —
+it used to be bind-mounted from a temp file, but learn.service runs with PrivateTmp=true, so
+dockerd never saw the file and mounted an empty directory instead.
+
+SQL runs in-process on DuckDB against a separate playground database, which cannot touch
+learn.db.
 """
 from __future__ import annotations
 
 import asyncio
 import shutil
-import tempfile
 from dataclasses import dataclass
-from pathlib import Path
 
 import duckdb
 
@@ -38,13 +40,14 @@ def _trim(text: str) -> str:
     return text[:MAX_OUTPUT] + f"\n… output truncated ({len(text)} bytes)"
 
 
-async def _run_container(image: str, argv: list[str], code_file: Path, workdir: str) -> ExecResult:
+async def _run_container(image: str, argv: list[str], code: str) -> ExecResult:
     loop = asyncio.get_running_loop()
     started = loop.time()
     proc = await asyncio.create_subprocess_exec(
         "docker",
         "run",
         "--rm",
+        "-i",  # the program arrives on stdin
         "--network",
         "none",
         "--memory",
@@ -56,17 +59,18 @@ async def _run_container(image: str, argv: list[str], code_file: Path, workdir: 
         "--read-only",
         "--tmpfs",
         "/tmp:size=32m",
-        "-v",
-        f"{code_file}:{workdir}/main:ro",
         "-w",
-        workdir,
+        "/tmp",
         image,
         *argv,
+        stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
     try:
-        out, err = await asyncio.wait_for(proc.communicate(), timeout=settings.sandbox_timeout_s + 15)
+        out, err = await asyncio.wait_for(
+            proc.communicate(code.encode("utf-8")), timeout=settings.sandbox_timeout_s + 15
+        )
     except asyncio.TimeoutError:
         proc.kill()
         await proc.wait()
@@ -84,31 +88,21 @@ async def _run_container(image: str, argv: list[str], code_file: Path, workdir: 
 async def run_python(code: str) -> ExecResult:
     if not docker_available():
         return ExecResult(False, "", "Docker is not available on this host, so code execution is disabled.", 127, 0)
-    with tempfile.TemporaryDirectory(dir="/tmp", prefix="learn-py-") as tmp:
-        path = Path(tmp) / "snippet.py"
-        path.write_text(code, encoding="utf-8")
-        path.chmod(0o644)
-        return await _run_container(
-            settings.sandbox_python_image,
-            ["timeout", str(settings.sandbox_timeout_s), "python", "-I", "-u", "/workspace/main"],
-            path,
-            "/workspace",
-        )
+    return await _run_container(
+        settings.sandbox_python_image,
+        ["timeout", str(settings.sandbox_timeout_s), "python", "-I", "-u", "-"],
+        code,
+    )
 
 
 async def run_bash(code: str) -> ExecResult:
     if not docker_available():
         return ExecResult(False, "", "Docker is not available on this host, so code execution is disabled.", 127, 0)
-    with tempfile.TemporaryDirectory(dir="/tmp", prefix="learn-sh-") as tmp:
-        path = Path(tmp) / "script.sh"
-        path.write_text(code, encoding="utf-8")
-        path.chmod(0o644)
-        return await _run_container(
-            settings.sandbox_bash_image,
-            ["timeout", str(settings.sandbox_timeout_s), "sh", "/workspace/main"],
-            path,
-            "/workspace",
-        )
+    return await _run_container(
+        settings.sandbox_bash_image,
+        ["timeout", str(settings.sandbox_timeout_s), "sh", "-s"],
+        code,
+    )
 
 
 def _playground_db() -> duckdb.DuckDBPyConnection:
