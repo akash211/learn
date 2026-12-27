@@ -1,7 +1,7 @@
 # Learn
 
-Personal technical learning and interview-preparation platform. Single user, homelab hosted,
-Tailscale only. Content is plain files under `content/`, state is SQLite, AI is a swappable
+Personal technical learning and interview-preparation platform. Single user, homelab hosted
+behind a login page. Content is plain files under `content/`, state is SQLite, AI is a swappable
 OpenAI-compatible client.
 
 ## What works today
@@ -21,33 +21,33 @@ OpenAI-compatible client.
 | Technology relationship map | working |
 | Content authoring without code changes | working — add a folder under `content/tech/` |
 
-## Run it
+## Where it lives
 
-```bash
-cd ~/projects/learn
-cp .env.example .env          # then set AI_BASE_URL / AI_API_KEY / models
-./.venv/bin/uvicorn backend.app.main:app --host 0.0.0.0 --port 8099
+- **Work on it here**, in a clone of this repository on your PC, and push to `main`.
+- **The server only runs a copy of `main`** in `/opt/learn`. Nobody edits files there. To bring a new
+  version to the server, run the homelab playbook with `--tags learn`: it fetches `main`, installs the
+  requirements, builds the frontend, restarts the service and checks `/api/health`. The systemd unit is
+  a template in the homelab repository.
+- `data/` (progress, notes, logs) and `.env` are not in git. The server has its own, and only that one
+  is backed up.
+
+## Run it on your PC
+
+```powershell
+uv venv --python 3.12
+uv pip install -r backend/requirements.txt
+npm ci --prefix frontend
+npm run build --prefix frontend        # again after every change in frontend/
+.venv\Scripts\python -m uvicorn backend.app.main:app --port 8099
 ```
 
-Production-style run (installed as a user-independent systemd unit):
+Then open `http://127.0.0.1:8099`. Two things are optional: a `.env` (copy of `.env.example`) for the AI
+parts, and Docker for the Python and Bash playgrounds.
 
-```bash
-sudo cp deploy/learn.service /etc/systemd/system/learn.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now learn
-systemctl status learn --no-pager
-```
+Tests (those in `test_sandbox.py` need Docker):
 
-Frontend build (only needed after changing `frontend/`):
-
-```bash
-cd frontend && npm install && npm run build     # writes frontend/dist, served by FastAPI
-```
-
-Tests:
-
-```bash
-./.venv/bin/pytest backend/tests -q
+```powershell
+.venv\Scripts\python -m pytest backend/tests -q
 ```
 
 ## Configuration (`.env`)
@@ -95,8 +95,7 @@ See `docs/ARCHITECTURE.md`. Short version:
 
 ## Known limits
 
-- Single user by design: no authentication. Keep it on Tailscale; do not expose it publicly
-  without putting an auth layer in front.
+- Single user by design: no authentication. Never expose it without a login page in front.
 - The mock-interview quality follows the configured model. A 3B local model asks narrower
   questions than a frontier model; swap `AI_MODEL_INTERVIEW` when a stronger provider is
   available.

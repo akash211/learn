@@ -92,7 +92,7 @@ export default function Settings() {
           <li>Backend: FastAPI on :8099 · SQLite in <code className="rounded bg-elevated px-1">data/learn.db</code></li>
           <li>Sandbox: Docker, no network, 256 MB / 0.5 CPU / 10 s per run</li>
           <li>Frontend: React + Vite, built into <code className="rounded bg-elevated px-1">frontend/dist</code></li>
-          <li>Access: Tailscale only — reverse proxy and Cloudflare are managed outside the app</li>
+          <li>Access: behind a login page that is managed outside the app</li>
         </ul>
       </Card>
     </div>

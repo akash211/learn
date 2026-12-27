@@ -70,8 +70,8 @@ All model calls go through `ai.py`:
 - Playground code runs only inside a throwaway container with no network, no host mounts and
   hard resource limits. Execution output is truncated.
 - No credentials in the repo; `.env` is gitignored, `.env.example` documents the keys.
-- The app binds `0.0.0.0:8099` for Tailscale access; reverse proxy/Cloudflare work is left to
-  the owner as requested.
+- The app has no login of its own. The login page, the tunnel and the systemd unit are managed in the
+  homelab repository; the server runs a copy of `main` (see `README.md`).
 
 ## Phases
 
