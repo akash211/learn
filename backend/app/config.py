@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     ai_model_interview: str = "deepseek/deepseek-chat"
     ai_model_eval: str = "deepseek/deepseek-chat"
     ai_model_content: str = "deepseek/deepseek-chat"
+    ai_reasoning_effort: str = ""  # sent as reasoning_effort; empty = not sent
     ai_timeout: float = 120.0
     ai_max_context_chars: int = 9000
 

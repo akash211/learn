@@ -54,15 +54,20 @@ Tests (those in `test_sandbox.py` need Docker):
 
 | Key | Purpose |
 |---|---|
-| `AI_BASE_URL` | OpenAI-compatible endpoint, e.g. OpenRouter `https://openrouter.ai/api/v1`, or local Ollama `http://127.0.0.1:11434/v1` |
+| `AI_BASE_URL` | OpenAI-compatible endpoint, e.g. OpenRouter `https://openrouter.ai/api/v1`, OpenCode Go `https://opencode.ai/zen/go/v1`, or local Ollama `http://127.0.0.1:11434/v1` |
 | `AI_API_KEY` | Bearer token (any non-empty string for Ollama) |
 | `AI_MODEL_CHAT` | Tutor / discussion model |
 | `AI_MODEL_INTERVIEW` | Question generation |
 | `AI_MODEL_EVAL` | Answer evaluation and reports |
 | `AI_MODEL_CONTENT` | Reserved for bulk content work |
+| `AI_REASONING_EFFORT` | Optional, sent as `reasoning_effort`; empty = not sent. `none` keeps a reasoning model from using up the token limit before it answers |
 | `HOST`, `PORT` | Bind address (default `0.0.0.0:8099`) |
 
 Switching provider is an `.env` edit plus a service restart — no code change.
+
+OpenCode Go (tested on 2027-01-02): the address above, `deepseek-v4.1-flash` for all four models and
+`AI_REASONING_EFFORT=none`. OpenCode refuses requests without the header `x-opencode-session`, so `ai.py`
+sends it to `opencode.ai` only: one stable ID per tutor chat or mock interview, a new one for a single request.
 
 ## Content authoring
 

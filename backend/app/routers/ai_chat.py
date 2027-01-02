@@ -139,7 +139,9 @@ async def chat_stream(body: ChatIn) -> StreamingResponse:
         chunks: list[str] = []
         yield f'data: {json.dumps({"session_id": session_id})}\n\n'.encode()
         try:
-            async for delta in ai.stream(messages, model=settings.ai_model_chat):
+            async for delta in ai.stream(
+                messages, model=settings.ai_model_chat, session_id=f"learn-chat-{session_id}"
+            ):
                 chunks.append(delta)
                 yield f"data: {json.dumps({'delta': delta})}\n\n".encode()
         except (ai.AIError, httpx.HTTPError) as exc:

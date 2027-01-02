@@ -1,13 +1,15 @@
 """Provider-agnostic LLM client.
 
-Anything OpenAI-compatible works: OpenRouter, vLLM, Ollama, LM Studio, Groq. Only the base
+Anything OpenAI-compatible works: OpenRouter, OpenCode Go, vLLM, Ollama, LM Studio, Groq. Only the base
 URL, key and model names in .env change.
 """
 from __future__ import annotations
 
 import json
+import uuid
 from collections.abc import AsyncIterator
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -22,13 +24,33 @@ def configured() -> bool:
     return bool(settings.ai_api_key)
 
 
-def _headers() -> dict[str, str]:
-    return {
+def _headers(session_id: str | None = None) -> dict[str, str]:
+    headers = {
         "Authorization": f"Bearer {settings.ai_api_key}",
         "Content-Type": "application/json",
         "HTTP-Referer": "http://learn.local",
         "X-Title": "Learn",
+        "User-Agent": "Learn/1.0",
     }
+    host = (urlsplit(settings.ai_base_url).hostname or "").lower()
+    if host == "opencode.ai" or host.endswith(".opencode.ai"):
+        # OpenCode refuses requests without it; one stable ID per conversation keeps its prompt cache warm.
+        headers["x-opencode-session"] = session_id or f"learn-{uuid.uuid4()}"
+    return headers
+
+
+def _payload(
+    messages: list[dict[str, str]], model: str | None, temperature: float, max_tokens: int
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "model": model or settings.ai_model_chat,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    if settings.ai_reasoning_effort:
+        payload["reasoning_effort"] = settings.ai_reasoning_effort
+    return payload
 
 
 async def complete(
@@ -37,18 +59,14 @@ async def complete(
     model: str | None = None,
     temperature: float = 0.4,
     max_tokens: int = 1600,
+    session_id: str | None = None,
 ) -> str:
     """Single non-streamed completion."""
     if not configured():
         raise AIError("AI is not configured: set AI_API_KEY in .env")
-    payload: dict[str, Any] = {
-        "model": model or settings.ai_model_chat,
-        "messages": messages,
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-    }
+    payload = _payload(messages, model, temperature, max_tokens)
     async with httpx.AsyncClient(timeout=settings.ai_timeout) as client:
-        res = await client.post(f"{settings.ai_base_url}/chat/completions", json=payload, headers=_headers())
+        res = await client.post(f"{settings.ai_base_url}/chat/completions", json=payload, headers=_headers(session_id))
         if res.status_code >= 400:
             raise AIError(f"provider {res.status_code}: {res.text[:400]}")
         data = res.json()
@@ -64,20 +82,15 @@ async def stream(
     model: str | None = None,
     temperature: float = 0.4,
     max_tokens: int = 2000,
+    session_id: str | None = None,
 ) -> AsyncIterator[str]:
     """Yield content deltas as they arrive."""
     if not configured():
         raise AIError("AI is not configured: set AI_API_KEY in .env")
-    payload = {
-        "model": model or settings.ai_model_chat,
-        "messages": messages,
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-        "stream": True,
-    }
+    payload = {**_payload(messages, model, temperature, max_tokens), "stream": True}
     async with httpx.AsyncClient(timeout=settings.ai_timeout) as client:
         async with client.stream(
-            "POST", f"{settings.ai_base_url}/chat/completions", json=payload, headers=_headers()
+            "POST", f"{settings.ai_base_url}/chat/completions", json=payload, headers=_headers(session_id)
         ) as res:
             if res.status_code >= 400:
                 body = (await res.aread()).decode("utf-8", "replace")[:400]

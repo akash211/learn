@@ -85,6 +85,7 @@ Return ONLY JSON with this shape:
         model=settings.ai_model_interview,
         temperature=0.8,
         max_tokens=900,
+        session_id=f"learn-interview-{session.id}",
     )
     data = _extract_json(raw)
     data.setdefault("tech", techs[0] if techs else "")
@@ -119,6 +120,7 @@ Return ONLY JSON:
         model=settings.ai_model_eval,
         temperature=0.2,
         max_tokens=900,
+        session_id=f"learn-interview-{turn.session_id}",
     )
     data = _extract_json(raw)
     data["score"] = float(data.get("score", 0))
@@ -151,6 +153,7 @@ Return ONLY JSON:
         model=settings.ai_model_eval,
         temperature=0.3,
         max_tokens=1500,
+        session_id=f"learn-interview-{session.id}",
     )
     data = _extract_json(raw)
     # The model's own total drifts; per-question grades are the auditable signal.
